@@ -3,9 +3,9 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import './css/layout.css'
 
-// TEMPORARY: skip the login check while designing. Set to false when done.
+// Skip the login check while designing. Set to true only for local UI work.
 // import.meta.env.DEV makes sure this never works on the deployed site.
-const PREVIEW_MODE = true && import.meta.env.DEV
+const PREVIEW_MODE = false && import.meta.env.DEV
 
 const NAV = [
   { to: '/dashboard', label: 'Dashboard', icon: 'grid' },
@@ -80,22 +80,40 @@ export default function Layout() {
   /* Only logged-in users can see pages inside this layout */
   useEffect(() => {
     if (PREVIEW_MODE) {
-      setUser({ email: 'preview@example.com' })
+      setUser({ email: 'preview@example.com', username: 'Preview' })
       setChecking(false)
       return
     }
 
     let active = true
 
-    supabase.auth.getSession().then(({ data }) => {
+    async function checkOwner() {
+      const { data } = await supabase.auth.getSession()
       if (!active) return
       if (!data.session) {
         navigate('/login', { replace: true })
-      } else {
-        setUser(data.session.user)
-        setChecking(false)
+        return
       }
-    })
+
+      /* Signed in, but only the owner may use the system */
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('username, role')
+        .eq('id', data.session.user.id)
+        .maybeSingle()
+      if (!active) return
+
+      if (profile?.role !== 'owner') {
+        await supabase.auth.signOut()
+        navigate('/login', { replace: true })
+        return
+      }
+
+      setUser({ ...data.session.user, username: profile.username })
+      setChecking(false)
+    }
+
+    checkOwner()
 
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!session) navigate('/login', { replace: true })
@@ -147,7 +165,7 @@ export default function Layout() {
 
         <div className="side__foot">
           <span className="side__email" title={user?.email}>
-            {user?.email}
+            {user?.username || user?.email}
           </span>
           <button type="button" className="side__signout" onClick={handleSignOut}>
             Sign out
