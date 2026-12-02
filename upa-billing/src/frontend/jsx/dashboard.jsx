@@ -1,3 +1,6 @@
+import { useEffect, useState } from 'react'
+import { supabase } from '../../lib/supabase'
+import AddTenantDialog from './addtenant.jsx'
 import './css/dashboard.css'
 
 /* The login check and the sidebar now live in layout.jsx.
@@ -9,6 +12,13 @@ const ROOMS = Array.from({ length: 10 }, (_, i) => ({
   name: `Room ${i + 1}`,
 }))
 
+const peso = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' })
+
+function shortDate(iso) {
+  const [y, m, d] = iso.split('-').map(Number)
+  return new Date(y, m - 1, d).toLocaleDateString('en-PH', { month: 'short', day: 'numeric' })
+}
+
 function DoorIcon() {
   return (
     <svg className="room__icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -19,7 +29,47 @@ function DoorIcon() {
   )
 }
 
-function RoomCard({ room }) {
+function RoomCard({ room, tenant, loading, onAdd }) {
+  if (tenant) {
+    return (
+      <article className="room room--occupied">
+        <header className="room__top">
+          <h3 className="room__name">{room.name}</h3>
+          <span className="room__chip room__chip--occupied">Occupied</span>
+        </header>
+
+        <div className="room__tenant">
+          <p className="room__tenant-name">{tenant.full_name}</p>
+          <p className="room__tenant-sub">
+            {tenant.phone} · {tenant.occupants} {tenant.occupants === 1 ? 'person' : 'persons'}
+          </p>
+        </div>
+
+        <dl className="room__facts">
+          <div>
+            <dt>Period</dt>
+            <dd>
+              {shortDate(tenant.billing_period_start)} – {shortDate(tenant.billing_period_end)}
+            </dd>
+          </div>
+          <div>
+            <dt>Due date</dt>
+            <dd>{shortDate(tenant.due_date)}</dd>
+          </div>
+          <div>
+            <dt>Deposit</dt>
+            <dd>
+              {peso.format(tenant.deposit_amount)}{' '}
+              <span className={tenant.deposit_paid ? 'room__tag room__tag--ok' : 'room__tag room__tag--warn'}>
+                {tenant.deposit_paid ? 'Paid' : 'Not paid'}
+              </span>
+            </dd>
+          </div>
+        </dl>
+      </article>
+    )
+  }
+
   return (
     <article className="room">
       <header className="room__top">
@@ -43,7 +93,7 @@ function RoomCard({ room }) {
         </div>
       </dl>
 
-      <button type="button" className="room__btn" disabled title="Coming soon">
+      <button type="button" className="room__btn" onClick={() => onAdd(room)} disabled={loading}>
         Add tenant
       </button>
     </article>
@@ -51,6 +101,12 @@ function RoomCard({ room }) {
 }
 
 export default function Dashboard() {
+  const [tenants, setTenants] = useState([]) // current tenants only
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
+  const [addingTo, setAddingTo] = useState(null) // the room whose form is open
+  const [toast, setToast] = useState('')
+
   const today = new Date().toLocaleDateString('en-PH', {
     weekday: 'long',
     month: 'long',
@@ -58,7 +114,37 @@ export default function Dashboard() {
     year: 'numeric',
   })
 
-  const occupied = 0
+  useEffect(() => {
+    let active = true
+    supabase
+      .from('tenants')
+      .select('*')
+      .is('moved_out_at', null)
+      .then(({ data, error }) => {
+        if (!active) return
+        if (error) setLoadError(`Couldn’t load tenants: ${error.message}`)
+        else setTenants(data)
+        setLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!toast) return
+    const t = setTimeout(() => setToast(''), 4000)
+    return () => clearTimeout(t)
+  }, [toast])
+
+  function handleSaved(tenant) {
+    setTenants((list) => [...list, tenant])
+    setToast(`${tenant.full_name} was added to ${addingTo.name}.`)
+    setAddingTo(null)
+  }
+
+  const tenantByRoom = new Map(tenants.map((t) => [t.room_number, t]))
+  const occupied = tenantByRoom.size
   const vacant = ROOMS.length - occupied
 
   return (
@@ -68,7 +154,9 @@ export default function Dashboard() {
           <p className="dash__date">{today}</p>
           <h1 className="dash__title">Rooms</h1>
           <p className="dash__lead">
-            All {ROOMS.length} rooms are vacant. Tenants and billing will appear here once added.
+            {occupied === 0
+              ? `All ${ROOMS.length} rooms are vacant. Press “Add tenant” on a room to get started.`
+              : `${occupied} of ${ROOMS.length} rooms are occupied.`}
           </p>
         </div>
 
@@ -79,24 +167,40 @@ export default function Dashboard() {
           </div>
           <div className="stat">
             <dt>Occupied</dt>
-            <dd>{occupied}</dd>
+            <dd>{loading ? '…' : occupied}</dd>
           </div>
           <div className="stat">
             <dt>Vacant</dt>
-            <dd>{vacant}</dd>
+            <dd>{loading ? '…' : vacant}</dd>
           </div>
         </dl>
       </section>
 
-      <div className="dash__wip" role="note">
-        Work in progress: tenant details, rent and balances are not connected yet.
-      </div>
+      {loadError && (
+        <div className="dash__error" role="alert">
+          {loadError}
+        </div>
+      )}
 
-      <section className="rooms" aria-label="Rooms">
+      <section className="rooms" aria-label="Rooms" aria-busy={loading}>
         {ROOMS.map((room) => (
-          <RoomCard key={room.id} room={room} />
+          <RoomCard
+            key={room.id}
+            room={room}
+            tenant={tenantByRoom.get(room.id)}
+            loading={loading}
+            onAdd={setAddingTo}
+          />
         ))}
       </section>
+
+      {addingTo && (
+        <AddTenantDialog room={addingTo} onClose={() => setAddingTo(null)} onSaved={handleSaved} />
+      )}
+
+      <div className="dash__toast" role="status" aria-live="polite">
+        {toast && <span>{toast}</span>}
+      </div>
     </div>
   )
 }

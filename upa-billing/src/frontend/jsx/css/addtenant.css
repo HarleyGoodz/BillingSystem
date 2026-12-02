@@ -1,0 +1,266 @@
+/* Add tenant pop-up. Colors come from css/layout.css (the .shell wrapper). */
+
+.tdialog {
+  width: min(640px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  color: var(--ink);
+  background: var(--white);
+  border: 0;
+  border-radius: 16px;
+  box-shadow: 0 24px 60px rgba(18, 61, 38, 0.25);
+}
+
+.tdialog::backdrop {
+  background: rgba(18, 36, 27, 0.45);
+}
+
+.tform {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 32px);
+}
+
+/* ---------- Header ---------- */
+.tform__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 24px 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.tform__eyebrow {
+  margin: 0 0 2px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--green-700);
+}
+
+.tform__title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.tform__close {
+  width: 36px;
+  height: 36px;
+  font: inherit;
+  font-size: 24px;
+  line-height: 1;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.tform__close:hover {
+  background: var(--green-50);
+}
+
+/* ---------- Body ---------- */
+.tform__body {
+  display: grid;
+  gap: 18px;
+  padding: 18px 24px;
+  overflow-y: auto;
+}
+
+.tform__alert {
+  padding: 10px 12px;
+  font-size: 14px;
+  color: #8a1f1f;
+  background: #fdecec;
+  border: 1px solid #f5c2c2;
+  border-radius: 10px;
+}
+
+.tform__group {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 14px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.tform__group legend {
+  padding: 0;
+  margin-bottom: 10px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--green-700);
+}
+
+.tform__field {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+
+.tform__field--full {
+  grid-column: 1 / -1;
+}
+
+.tform__field label,
+.tform__label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.tform__field input[type='text'],
+.tform__field input[type='tel'],
+.tform__field input[type='number'],
+.tform__field input[type='date'] {
+  width: 100%;
+  height: 42px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 15px;
+  color: var(--ink);
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.tform__field input:focus-visible {
+  outline: 2px solid var(--green-500);
+  outline-offset: 1px;
+  border-color: var(--green-500);
+}
+
+.tform__field input[aria-invalid='true'] {
+  border-color: #d64545;
+}
+
+.tform__err {
+  margin: 0;
+  font-size: 13px;
+  color: #b42323;
+}
+
+/* Peso prefix */
+.tform__money {
+  position: relative;
+}
+
+.tform__money span {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  transform: translateY(-50%);
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.tform__field .tform__money input {
+  padding-left: 28px;
+}
+
+/* Paid / Not paid toggle */
+.tform__seg {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  height: 42px;
+  padding: 3px;
+  background: var(--green-50);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.tform__seg-opt {
+  position: relative;
+  display: grid;
+  cursor: pointer;
+}
+
+.tform__seg-opt input {
+  position: absolute;
+  opacity: 0;
+}
+
+.tform__seg-opt span {
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--muted);
+  border-radius: 7px;
+}
+
+.tform__seg-opt input:checked + span {
+  color: var(--white);
+  background: var(--green-600);
+}
+
+.tform__seg-opt input:focus-visible + span {
+  outline: 2px solid var(--green-500);
+  outline-offset: 1px;
+}
+
+/* ---------- Footer ---------- */
+.tform__foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 24px 20px;
+  border-top: 1px solid var(--line);
+}
+
+.tform__btn {
+  min-width: 120px;
+  height: 42px;
+  padding: 0 18px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--white);
+  background: var(--green-600);
+  border: 0;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.tform__btn:hover:not(:disabled) {
+  background: var(--green-700);
+}
+
+.tform__btn:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.tform__btn--ghost {
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--line);
+}
+
+.tform__btn--ghost:hover:not(:disabled) {
+  background: var(--green-50);
+}
+
+/* ---------- Phones ---------- */
+@media (max-width: 560px) {
+  .tform__group {
+    grid-template-columns: 1fr;
+  }
+
+  .tform__head,
+  .tform__body,
+  .tform__foot {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .tform__btn {
+    flex: 1;
+    min-width: 0;
+  }
+}
