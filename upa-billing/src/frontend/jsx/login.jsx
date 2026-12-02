@@ -55,9 +55,20 @@ function Building() {
   )
 }
 
+/* Accepts either the owner's username (e.g. "Edralyn") or their email.
+   Returns the email to sign in with, or null if the username is unknown. */
+async function resolveEmail(identifier) {
+  const value = identifier.trim()
+  if (value.includes('@')) return value
+
+  const { data, error } = await supabase.rpc('email_for_username', { p_username: value })
+  if (error) throw error
+  return data || null
+}
+
 export default function Login() {
   const navigate = useNavigate()
-  const [email, setEmail] = useState('')
+  const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -69,47 +80,78 @@ export default function Login() {
     setError('')
     setNotice('')
 
-    if (!email.trim() || !password) {
-      setError('Please enter your email and password.')
+    if (!identifier.trim() || !password) {
+      setError('Please enter your username or email and password.')
       return
     }
 
     setLoading(true)
-    const { error: signInError } = await supabase.auth.signInWithPassword({
-      email: email.trim(),
-      password,
-    })
-    setLoading(false)
+    try {
+      const email = await resolveEmail(identifier)
+      if (!email) {
+        setError('Incorrect username or password.')
+        return
+      }
 
-    if (signInError) {
-      setError(
-        signInError.message === 'Invalid login credentials'
-          ? 'Incorrect email or password.'
-          : signInError.message
-      )
-      return
+      const { data, error: signInError } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      })
+
+      if (signInError) {
+        setError(
+          signInError.message === 'Invalid login credentials'
+            ? 'Incorrect username or password.'
+            : signInError.message
+        )
+        return
+      }
+
+      /* Only the owner may use the system */
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('role')
+        .eq('id', data.user.id)
+        .maybeSingle()
+
+      if (profile?.role !== 'owner') {
+        await supabase.auth.signOut()
+        setError("This account isn't allowed to sign in. Only the property owner can.")
+        return
+      }
+
+      navigate('/dashboard', { replace: true })
+    } catch (err) {
+      setError(err.message || 'Something went wrong. Please try again.')
+    } finally {
+      setLoading(false)
     }
-
-    navigate('/dashboard', { replace: true })
   }
 
   async function handleForgotPassword() {
     setError('')
     setNotice('')
 
-    if (!email.trim()) {
-      setError('Type your email above first, then click "Forgot password?".')
+    if (!identifier.trim()) {
+      setError('Type your username or email above first, then click "Forgot password?".')
       return
     }
 
     setLoading(true)
-    const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-      redirectTo: `${window.location.origin}/reset-password`,
-    })
-    setLoading(false)
-
-    if (resetError) setError(resetError.message)
-    else setNotice('If that email has an account, a reset link is on its way. Check your inbox.')
+    try {
+      const email = await resolveEmail(identifier)
+      if (email) {
+        const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, {
+          redirectTo: `${window.location.origin}/reset-password`,
+        })
+        if (resetError) throw resetError
+      }
+      setNotice('If that account exists, a reset link is on its way. Check your inbox.')
+    } catch (err) {
+      setError(err.message || 'Something went wrong. Please try again.')
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
@@ -130,7 +172,7 @@ export default function Login() {
         <form className="login__card" onSubmit={handleSubmit} noValidate>
           <div className="login__brand login__brand--mobile">
             <LogoMark />
-            <span>Upa Billing</span>
+            <span>Edralyn's Billing Rental System</span>
           </div>
 
           <h1 className="login__title">Welcome back</h1>
@@ -148,14 +190,16 @@ export default function Login() {
           )}
 
           <div className="login__field">
-            <label htmlFor="login-email">Email</label>
+            <label htmlFor="login-identifier">Username or email</label>
             <input
-              id="login-email"
-              type="email"
-              autoComplete="email"
-              placeholder="owner@example.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              id="login-identifier"
+              type="text"
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              placeholder="Edralyn"
+              value={identifier}
+              onChange={(e) => setIdentifier(e.target.value)}
               disabled={loading}
             />
           </div>
