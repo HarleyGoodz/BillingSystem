@@ -17,15 +17,19 @@ function periodEndFor(startISO) {
   return end.toISOString().slice(0, 10)
 }
 
+const MAX_MONEY = 99999999.99 // the most the database column can hold
+
 const EMPTY = {
   full_name: '',
   phone: '',
   move_in_date: '',
   deposit_amount: '',
   deposit_paid: 'not_paid',
+  deposit_paid_on: '',
   billing_period_start: '',
   billing_period_end: '',
   due_date: '',
+  amount_due: '',
   occupants: '1',
 }
 
@@ -43,6 +47,12 @@ function validate(f) {
   if (f.deposit_amount === '') errors.deposit_amount = 'Enter the deposit (0 if none).'
   else if (Number(f.deposit_amount) < 0) errors.deposit_amount = 'Deposit can’t be negative.'
 
+  if (f.deposit_paid === 'paid') {
+    if (!f.deposit_paid_on) errors.deposit_paid_on = 'Pick the date the deposit was paid.'
+    else if (f.deposit_paid_on > todayISO())
+      errors.deposit_paid_on = 'The date can’t be in the future.'
+  }
+
   if (!f.billing_period_start) errors.billing_period_start = 'Pick the start date.'
   if (!f.billing_period_end) errors.billing_period_end = 'Pick the end date.'
   else if (f.billing_period_start && f.billing_period_end < f.billing_period_start)
@@ -51,6 +61,11 @@ function validate(f) {
   if (!f.due_date) errors.due_date = 'Pick the payment due date.'
   else if (f.billing_period_start && f.due_date < f.billing_period_start)
     errors.due_date = 'Due date can’t be before the billing period starts.'
+
+  const due = Number(f.amount_due)
+  if (f.amount_due === '') errors.amount_due = 'Enter the amount due (0 if none).'
+  else if (!Number.isFinite(due) || due < 0) errors.amount_due = 'Amount due can’t be negative.'
+  else if (due > MAX_MONEY) errors.amount_due = 'That amount is too large.'
 
   const n = Number(f.occupants)
   if (!Number.isInteger(n) || n < 1 || n > 20) errors.occupants = 'Enter a number from 1 to 20.'
@@ -85,6 +100,12 @@ export default function AddTenantDialog({ room, onClose, onSaved }) {
     if (name === 'billing_period_start' && value && !f.billing_period_end) {
       next.billing_period_end = periodEndFor(value)
     }
+
+    /* Marking the deposit as paid fills in today's date.
+       Going back to "Not paid" clears it again. */
+    if (name === 'deposit_paid') {
+      next.deposit_paid_on = value === 'paid' ? todayISO() : ''
+    }
     setForm(next)
 
     /* Clear the error on every field that just got a value */
@@ -106,6 +127,8 @@ export default function AddTenantDialog({ room, onClose, onSaved }) {
       return
     }
 
+    const isPaid = form.deposit_paid === 'paid'
+
     setSaving(true)
     const { data, error } = await supabase
       .from('tenants')
@@ -115,10 +138,12 @@ export default function AddTenantDialog({ room, onClose, onSaved }) {
         phone: form.phone.trim(),
         move_in_date: form.move_in_date,
         deposit_amount: Number(form.deposit_amount),
-        deposit_paid: form.deposit_paid === 'paid',
+        deposit_paid: isPaid,
+        deposit_paid_on: isPaid ? form.deposit_paid_on : null,
         billing_period_start: form.billing_period_start,
         billing_period_end: form.billing_period_end,
         due_date: form.due_date,
+        amount_due: Math.round(Number(form.amount_due) * 100) / 100,
         occupants: Number(form.occupants),
       })
       .select()
@@ -253,6 +278,26 @@ export default function AddTenantDialog({ room, onClose, onSaved }) {
                 ))}
               </div>
             </div>
+
+            {form.deposit_paid === 'paid' && (
+              <div className="tform__field tform__field--full">
+                <label htmlFor="t-deposit_paid_on">Date deposit was paid</label>
+                <input
+                  {...field('deposit_paid_on')}
+                  aria-describedby={
+                    errors.deposit_paid_on
+                      ? 't-deposit_paid_on-err t-deposit_paid_on-hint'
+                      : 't-deposit_paid_on-hint'
+                  }
+                  type="date"
+                  max={todayISO()}
+                />
+                {errorText('deposit_paid_on')}
+                <p className="tform__hint" id="t-deposit_paid_on-hint">
+                  Filled in with today’s date. Change it if the deposit was paid on another day.
+                </p>
+              </div>
+            )}
           </fieldset>
 
           <fieldset className="tform__group">
@@ -274,6 +319,28 @@ export default function AddTenantDialog({ room, onClose, onSaved }) {
               <label htmlFor="t-due_date">Payment due date</label>
               <input {...field('due_date')} type="date" min={form.billing_period_start || undefined} />
               {errorText('due_date')}
+            </div>
+
+            <div className="tform__field">
+              <label htmlFor="t-amount_due">Amount due (remaining balance)</label>
+              <div className="tform__money">
+                <span aria-hidden="true">₱</span>
+                <input
+                  {...field('amount_due')}
+                  aria-describedby={
+                    errors.amount_due ? 't-amount_due-err t-amount_due-hint' : 't-amount_due-hint'
+                  }
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  step="0.01"
+                  placeholder="0.00"
+                />
+              </div>
+              {errorText('amount_due')}
+              <p className="tform__hint" id="t-amount_due-hint">
+                What the tenant still owes. Enter 0 if nothing is owed.
+              </p>
             </div>
           </fieldset>
         </div>

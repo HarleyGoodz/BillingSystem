@@ -2,6 +2,7 @@ import { Routes, Route, Navigate } from 'react-router-dom'
 import Login from './frontend/jsx/login.jsx'
 import Layout from './frontend/jsx/layout.jsx'
 import Dashboard from './frontend/jsx/dashboard.jsx'
+import BillingRun from './frontend/jsx/billingrun.jsx'
 import ComingSoon from './frontend/jsx/comingsoon.jsx'
 
 export default function App() {
@@ -22,15 +23,7 @@ export default function App() {
             />
           }
         />
-        <Route
-          path="/billing-run"
-          element={
-            <ComingSoon
-              title="Billing Run"
-              description="Compute every room's bill, add unpaid balances from last month, and send the statements to tenants."
-            />
-          }
-        />
+        <Route path="/billing-run" element={<BillingRun />} />
         <Route
           path="/history"
           element={

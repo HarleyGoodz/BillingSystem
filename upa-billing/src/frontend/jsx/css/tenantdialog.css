@@ -1,0 +1,476 @@
+/* ---------- Occupied room card: the whole card opens the pop-up ---------- */
+.room--occupied {
+  position: relative;
+}
+
+.room__open {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+/* An invisible layer that stretches the button over the whole card */
+.room__open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+}
+
+.shell .room__open:focus-visible {
+  outline: none;
+}
+
+.shell .room__open:focus-visible::after {
+  outline: 3px solid var(--green-500);
+  outline-offset: 2px;
+}
+
+.room__more {
+  margin: auto 0 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--green-700);
+}
+
+/* ---------- The pop-up ---------- */
+.td {
+  --danger: #b3261e;
+  --danger-dark: #8f1d17;
+  --danger-bg: #fdecea;
+  --danger-line: #f5c6c1;
+
+  width: min(520px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  color: var(--ink);
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 24px 64px rgba(18, 61, 38, 0.28);
+  overflow: hidden;
+  text-align: left;
+}
+
+.td[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.td::backdrop {
+  background: rgba(18, 36, 27, 0.5);
+}
+
+.td__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 22px 24px 14px;
+}
+
+.td__eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--green-700);
+}
+
+.td__chip {
+  padding: 1px 9px;
+  font-size: 12px;
+  color: var(--green-700);
+  background: var(--green-100);
+  border-radius: 999px;
+}
+
+.td__title {
+  margin: 4px 0 0;
+  font-size: 26px;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.td__x {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.td__x:hover {
+  color: var(--green-900);
+  background: var(--green-50);
+}
+
+.td__x svg {
+  width: 20px;
+  height: 20px;
+}
+
+.td__body {
+  overflow-y: auto;
+  padding: 0 24px 8px;
+}
+
+.td__sec {
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+
+.td__sec h3 {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.td__list {
+  display: grid;
+  margin: 0;
+}
+
+.td__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 7px 0;
+  font-size: 15px;
+}
+
+.td__row dt {
+  color: var(--muted);
+}
+
+.td__row dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+
+.td__row a {
+  color: var(--green-700);
+  text-decoration: none;
+}
+
+.td__row a:hover {
+  text-decoration: underline;
+}
+
+.td__tag {
+  display: inline-block;
+  padding: 1px 10px;
+  font-size: 13px;
+  font-weight: 700;
+  border-radius: 999px;
+}
+
+.td__tag--ok {
+  color: var(--green-700);
+  background: var(--green-100);
+}
+
+.td__tag--warn {
+  color: #8a6200;
+  background: #fff5d6;
+}
+
+/* Remove confirmation */
+.td__confirm {
+  margin: 0 24px 14px;
+  padding: 14px 16px;
+  background: var(--danger-bg);
+  border: 1px solid var(--danger-line);
+  border-radius: 12px;
+}
+
+.td__confirm strong {
+  display: block;
+  color: var(--danger);
+}
+
+.td__confirm p {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: #5b2420;
+}
+
+.td__confirm .td__error {
+  font-weight: 700;
+  color: var(--danger);
+}
+
+/* Buttons */
+.td__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 24px 20px;
+  background: var(--green-50);
+  border-top: 1px solid var(--line);
+}
+
+.td__btn {
+  min-height: 44px;
+  padding: 0 18px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--green-700);
+  background: var(--white);
+  border: 1.5px solid var(--green-200);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.td__btn:hover:not(:disabled) {
+  background: var(--green-100);
+}
+
+.td__btn--danger {
+  color: var(--danger);
+  border-color: var(--danger-line);
+}
+
+.td__btn--danger:hover:not(:disabled) {
+  background: var(--danger-bg);
+}
+
+.td__btn--solid {
+  color: var(--white);
+  background: var(--danger);
+  border-color: var(--danger);
+}
+
+.td__btn--solid:hover:not(:disabled) {
+  background: var(--danger-dark);
+}
+
+.td__btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Balance due box at the top of the pop-up */
+.td__balance {
+  padding: 14px 16px;
+  background: var(--green-50);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.td__balance-amount {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--green-900);
+}
+
+.td__balance-note {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.td__balance--due {
+  background: var(--danger-bg);
+  border-color: var(--danger-line);
+}
+
+.td__balance--due .td__balance-amount {
+  color: var(--danger);
+}
+
+.td__balance--due .td__balance-note {
+  color: #5b2420;
+}
+
+.td__confirm .td__warn {
+  font-weight: 700;
+  color: var(--danger);
+}
+
+@media (max-width: 480px) {
+  .td__head {
+    padding: 18px 18px 12px;
+  }
+
+  .td__body {
+    padding: 0 18px 8px;
+  }
+
+  .td__confirm {
+    margin: 0 18px 12px;
+  }
+
+  .td__foot {
+    padding: 12px 18px 18px;
+  }
+
+  .td__foot .td__btn {
+    flex: 1;
+  }
+
+  .td__row {
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .td__row dd {
+    text-align: left;
+  }
+}
+/* Set amount due form */
+.td__due {
+  margin-top: 12px;
+}
+
+.td__due label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.td__due-row {
+  display: flex;
+  gap: 10px;
+}
+
+.td__money {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.td__money span {
+  position: absolute;
+  top: 50%;
+  left: 14px;
+  transform: translateY(-50%);
+  font-weight: 700;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.td__money input {
+  width: 100%;
+  height: 46px;
+  padding: 0 14px 0 32px;
+  font: inherit;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  background: var(--green-50);
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  outline: none;
+}
+
+.td__money input:focus {
+  border-color: var(--green-500);
+  background: var(--white);
+  box-shadow: 0 0 0 4px rgba(63, 174, 103, 0.18);
+}
+
+.td__money input[aria-invalid='true'] {
+  border-color: var(--danger);
+  background: var(--danger-bg);
+}
+
+.td__money input:disabled {
+  opacity: 0.7;
+}
+
+.td__btn--primary {
+  min-width: 84px;
+  color: var(--white);
+  background: var(--green-600);
+  border-color: var(--green-600);
+}
+
+.td__btn--primary:hover:not(:disabled) {
+  background: var(--green-700);
+}
+
+.td__due-msg {
+  min-height: 1.4em;
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.td__due-msg--error {
+  font-weight: 700;
+  color: var(--danger);
+}
+
+/* Deposit: mark as paid */
+.td__list:focus {
+  outline: none;
+}
+
+.td__btn--wide {
+  width: 100%;
+  margin-top: 10px;
+}
+
+.td__dep-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.td__date {
+  flex: 1 1 11em;
+  min-width: 0;
+  height: 46px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 16px;
+  color: var(--ink);
+  background: var(--green-50);
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  outline: none;
+}
+
+.td__date:focus {
+  border-color: var(--green-500);
+  background: var(--white);
+  box-shadow: 0 0 0 4px rgba(63, 174, 103, 0.18);
+}
+
+.td__date[aria-invalid='true'] {
+  border-color: var(--danger);
+  background: var(--danger-bg);
+}
+
+.td__date:disabled {
+  opacity: 0.7;
+}

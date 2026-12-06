@@ -329,3 +329,17 @@
   border-radius: 12px;
   box-shadow: 0 10px 30px rgba(18, 61, 38, 0.25);
 }
+
+/* Balance due on the room card */
+.room__facts .room__bal {
+  font-weight: 800;
+}
+
+.room__facts .room__bal--due {
+  color: #b3261e;
+}
+
+.room__facts .room__bal--paid,
+.room__facts .room__bal--credit {
+  color: var(--green-700);
+}

@@ -264,3 +264,9 @@
     min-width: 0;
   }
 }
+
+.tform__hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
