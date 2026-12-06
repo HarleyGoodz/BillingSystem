@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import AddTenantDialog from './addtenant.jsx'
+import TenantDialog from './tenantdialog.jsx'
 import './css/dashboard.css'
 
 /* The login check and the sidebar now live in layout.jsx.
@@ -29,8 +30,10 @@ function DoorIcon() {
   )
 }
 
-function RoomCard({ room, tenant, loading, onAdd }) {
+function RoomCard({ room, tenant, loading, onAdd, onOpen }) {
   if (tenant) {
+    const due = Number(tenant.amount_due ?? 0)
+
     return (
       <article className="room room--occupied">
         <header className="room__top">
@@ -39,7 +42,17 @@ function RoomCard({ room, tenant, loading, onAdd }) {
         </header>
 
         <div className="room__tenant">
-          <p className="room__tenant-name">{tenant.full_name}</p>
+          <p className="room__tenant-name">
+            <button
+              type="button"
+              className="room__open"
+              onClick={() => onOpen(tenant)}
+              aria-haspopup="dialog"
+              aria-label={`View details for ${tenant.full_name}, ${room.name}`}
+            >
+              {tenant.full_name}
+            </button>
+          </p>
           <p className="room__tenant-sub">
             {tenant.phone} · {tenant.occupants} {tenant.occupants === 1 ? 'person' : 'persons'}
           </p>
@@ -57,6 +70,10 @@ function RoomCard({ room, tenant, loading, onAdd }) {
             <dd>{shortDate(tenant.due_date)}</dd>
           </div>
           <div>
+            <dt>Amount due</dt>
+            <dd className={`room__bal room__bal--${due > 0 ? 'due' : 'paid'}`}>{peso.format(due)}</dd>
+          </div>
+          <div>
             <dt>Deposit</dt>
             <dd>
               {peso.format(tenant.deposit_amount)}{' '}
@@ -66,6 +83,10 @@ function RoomCard({ room, tenant, loading, onAdd }) {
             </dd>
           </div>
         </dl>
+
+        <p className="room__more" aria-hidden="true">
+          View details
+        </p>
       </article>
     )
   }
@@ -88,7 +109,7 @@ function RoomCard({ room, tenant, loading, onAdd }) {
           <dd>—</dd>
         </div>
         <div>
-          <dt>Balance</dt>
+          <dt>Amount due</dt>
           <dd>—</dd>
         </div>
       </dl>
@@ -105,6 +126,7 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
   const [addingTo, setAddingTo] = useState(null) // the room whose form is open
+  const [viewing, setViewing] = useState(null) // the tenant whose details are open
   const [toast, setToast] = useState('')
 
   const today = new Date().toLocaleDateString('en-PH', {
@@ -143,6 +165,17 @@ export default function Dashboard() {
     setAddingTo(null)
   }
 
+  function handleUpdated(updated) {
+    setTenants((list) => list.map((t) => (t.id === updated.id ? updated : t)))
+    setViewing(updated)
+  }
+
+  function handleRemoved(tenant) {
+    setTenants((list) => list.filter((t) => t.id !== tenant.id))
+    setToast(`${tenant.full_name} was removed from Room ${tenant.room_number}.`)
+    setViewing(null)
+  }
+
   const tenantByRoom = new Map(tenants.map((t) => [t.room_number, t]))
   const occupied = tenantByRoom.size
   const vacant = ROOMS.length - occupied
@@ -156,7 +189,7 @@ export default function Dashboard() {
           <p className="dash__lead">
             {occupied === 0
               ? `All ${ROOMS.length} rooms are vacant. Press “Add tenant” on a room to get started.`
-              : `${occupied} of ${ROOMS.length} rooms are occupied.`}
+              : `${occupied} of ${ROOMS.length} rooms are occupied. Press a tenant to see details or set the amount due.`}
           </p>
         </div>
 
@@ -190,12 +223,23 @@ export default function Dashboard() {
             tenant={tenantByRoom.get(room.id)}
             loading={loading}
             onAdd={setAddingTo}
+            onOpen={setViewing}
           />
         ))}
       </section>
 
       {addingTo && (
         <AddTenantDialog room={addingTo} onClose={() => setAddingTo(null)} onSaved={handleSaved} />
+      )}
+
+      {viewing && (
+        <TenantDialog
+          roomName={`Room ${viewing.room_number}`}
+          tenant={viewing}
+          onClose={() => setViewing(null)}
+          onUpdated={handleUpdated}
+          onRemoved={handleRemoved}
+        />
       )}
 
       <div className="dash__toast" role="status" aria-live="polite">
