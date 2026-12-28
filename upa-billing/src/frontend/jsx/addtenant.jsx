@@ -24,6 +24,7 @@ const EMPTY = {
   phone: '',
   move_in_date: '',
   deposit_amount: '',
+  monthly_rent: '',
   deposit_paid: 'not_paid',
   deposit_paid_on: '',
   billing_period_start: '',
@@ -66,6 +67,10 @@ function validate(f) {
   if (f.amount_due === '') errors.amount_due = 'Enter the amount due (0 if none).'
   else if (!Number.isFinite(due) || due < 0) errors.amount_due = 'Amount due can’t be negative.'
   else if (due > MAX_MONEY) errors.amount_due = 'That amount is too large.'
+
+  const rent = Number(f.monthly_rent)
+  if (!(rent > 0 && rent <= MAX_MONEY))
+  errors.monthly_rent = 'Enter the monthly rent.'
 
   const n = Number(f.occupants)
   if (!Number.isInteger(n) || n < 1 || n > 20) errors.occupants = 'Enter a number from 1 to 20.'
@@ -138,6 +143,7 @@ export default function AddTenantDialog({ room, onClose, onSaved }) {
         phone: form.phone.trim(),
         move_in_date: form.move_in_date,
         deposit_amount: Number(form.deposit_amount),
+        monthly_rent: Number(form.monthly_rent),
         deposit_paid: isPaid,
         deposit_paid_on: isPaid ? form.deposit_paid_on : null,
         billing_period_start: form.billing_period_start,
@@ -302,6 +308,15 @@ export default function AddTenantDialog({ room, onClose, onSaved }) {
 
           <fieldset className="tform__group">
             <legend>First billing</legend>
+
+            <div className="tform__field">
+              <label htmlFor="t-monthly_rent">Monthly rent</label>
+              <div className="tform__money">
+                <span aria-hidden="true">₱</span>
+                <input {...field('monthly_rent')} type="number" min="0" step="0.01" />
+              </div>
+              {errorText('monthly_rent')}
+            </div>
 
             <div className="tform__field">
               <label htmlFor="t-billing_period_start">Billing period start</label>

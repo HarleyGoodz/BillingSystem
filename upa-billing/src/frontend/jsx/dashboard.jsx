@@ -33,12 +33,13 @@ function DoorIcon() {
 function RoomCard({ room, tenant, loading, onAdd, onOpen }) {
   if (tenant) {
     const due = Number(tenant.amount_due ?? 0)
+    const overdue = due > 0 && tenant.due_date < new Date().toLocaleDateString('en-CA')
 
     return (
-      <article className="room room--occupied">
+      <article className={`room room--occupied${overdue ? ' room--overdue' : ''}`}>
         <header className="room__top">
           <h3 className="room__name">{room.name}</h3>
-          <span className="room__chip room__chip--occupied">Occupied</span>
+          <span className="room__chip room__chip--occupied">{overdue ? 'Overdue' : 'Occupied'}</span>
         </header>
 
         <div className="room__tenant">
@@ -70,6 +71,10 @@ function RoomCard({ room, tenant, loading, onAdd, onOpen }) {
             <dd>{shortDate(tenant.due_date)}</dd>
           </div>
           <div>
+            <div>
+              <dt>Monthly rent</dt>
+              <dd>{peso.format(tenant.monthly_rent ?? 0)}</dd>
+            </div>
             <dt>Amount due</dt>
             <dd className={`room__bal room__bal--${due > 0 ? 'due' : 'paid'}`}>{peso.format(due)}</dd>
           </div>

@@ -38,6 +38,74 @@ function Row({ label, children }) {
   )
 }
 
+function RentEditor({ tenant, onUpdated, disabled }) {
+  const [text, setText] = useState(Number(tenant.monthly_rent ?? 0).toFixed(2))
+  const [saving, setSaving] = useState(false)
+  const [message, setMessage] = useState('')
+  const [failed, setFailed] = useState(false)
+
+  const rent = parseMoney(text)
+  const changed = rent !== Number(tenant.monthly_rent ?? 0)
+
+  async function save(e) {
+    e.preventDefault()
+    setFailed(false)
+    if (!(rent > 0)) {
+      setFailed(true)
+      setMessage('Enter an amount like 3000 or 3,000.50.')
+      return
+    }
+
+    setSaving(true)
+    const { data, error } = await supabase
+      .from('tenants')
+      .update({ monthly_rent: rent })
+      .eq('id', tenant.id)
+      .is('moved_out_at', null)
+      .select('*')
+    setSaving(false)
+
+    if (error || !data?.length) {
+      setFailed(true)
+      setMessage(`Couldn’t save the rent. ${error?.message ?? 'Sign in again and retry.'}`)
+      return
+    }
+    setText(Number(data[0].monthly_rent).toFixed(2))
+    setMessage('Saved. This rent applies from the next charge.')
+    onUpdated(data[0])
+  }
+
+  return (
+    <form className="td__due" onSubmit={save} noValidate>
+      <label htmlFor="td-rent">Monthly rent</label>
+      <div className="td__due-row">
+        <div className="td__money">
+          <span aria-hidden="true">₱</span>
+          <input
+            id="td-rent"
+            type="text"
+            inputMode="decimal"
+            autoComplete="off"
+            value={text}
+            onChange={(e) => {
+              setText(e.target.value)
+              setMessage('')
+              setFailed(false)
+            }}
+            disabled={saving || disabled}
+          />
+        </div>
+        <button type="submit" className="td__btn td__btn--primary" disabled={!changed || saving || disabled}>
+          {saving ? 'Saving…' : 'Save'}
+        </button>
+      </div>
+      <p className={failed ? 'td__due-msg td__due-msg--error' : 'td__due-msg'} role="status">
+        {message}
+      </p>
+    </form>
+  )
+}
+
 export default function TenantDialog({ roomName, tenant, onClose, onRemoved, onUpdated }) {
   const ref = useRef(null)
   const depositRef = useRef(null)
@@ -293,6 +361,7 @@ export default function TenantDialog({ roomName, tenant, onClose, onRemoved, onU
             </Row>
             <Row label="Due date">{longDate(tenant.due_date)}</Row>
           </dl>
+          <RentEditor tenant={tenant} onUpdated={onUpdated} disabled={confirming} />
         </section>
 
         <section className="td__sec">

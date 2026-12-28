@@ -343,3 +343,7 @@
 .room__facts .room__bal--credit {
   color: var(--green-700);
 }
+
+.room.room--overdue, .room.room--overdue:hover { border: 2px solid #b3261e; background: #fdecec; }
+.room--overdue .room__tenant { background: #fbdada; }
+.room--overdue .room__chip--occupied { background: #b3261e; } 
